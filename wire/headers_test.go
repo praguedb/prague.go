@@ -101,3 +101,23 @@ func TestAUUIDHeaderIsDotNetsByteOrder(t *testing.T) {
 		t.Fatalf("value form: %s %v", v, err)
 	}
 }
+
+func TestUnsignedHeaderValues(t *testing.T) {
+	var u32v uint32
+	if err := wire.HeaderValue(binary.LittleEndian.AppendUint32(nil, 7), &u32v); err != nil || u32v != 7 {
+		t.Fatalf("raw uint32: %d %v", u32v, err)
+	}
+	if err := wire.HeaderValue([]byte{0x07}, &u32v); err != nil || u32v != 7 {
+		t.Fatalf("MessagePack uint32: %d %v", u32v, err)
+	}
+	mp, _ := msgpack.Marshal(uint16(300))
+	var u16v uint16
+	if err := wire.HeaderValue(mp, &u16v); err != nil || u16v != 300 {
+		t.Fatalf("MessagePack uint16: %d %v", u16v, err)
+	}
+	// No raw form at 2 bytes: the uint8 MessagePack form is exactly 2 bytes,
+	// so little-endian would be ambiguous.
+	if err := wire.HeaderValue([]byte{0x2c, 0x01}, &u16v); err == nil {
+		t.Fatalf("raw uint16 decoded: %d", u16v)
+	}
+}

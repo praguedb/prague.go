@@ -87,6 +87,23 @@ func HeaderValue(b []byte, dst any) error {
 			return nil
 		}
 		return exact(b, p)
+	case *uint32:
+		if len(b) == 4 {
+			*p = binary.LittleEndian.Uint32(b)
+			return nil
+		}
+		return exact(b, p)
+	case *uint64:
+		if len(b) == 8 {
+			*p = binary.LittleEndian.Uint64(b)
+			return nil
+		}
+		return exact(b, p)
+	case *uint16:
+		// No raw form: the uint8 MessagePack form is exactly 2 bytes, so the
+		// little-endian rule that disambiguates the wider widths would be
+		// ambiguous here. MessagePack only, then.
+		return exact(b, p)
 	}
 	return msgpack.Unmarshal(b, dst)
 }
