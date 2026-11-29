@@ -75,10 +75,19 @@ func (u UUID) DotNet() []byte {
 }
 
 // DecodeMsgpack implements msgpack.CustomDecoder. MessagePack-CSharp writes a
-// Guid as its 36-character string.
+// Guid as its 36-character string, and a protop `uuid [bin]` member as bin 16
+// in Guid.ToByteArray order; the two markers differ, so either is read.
 func (u *UUID) DecodeMsgpack(d *msgpack.Decoder) error {
 	c, err := d.PeekCode()
 	if err != nil {
+		return err
+	}
+	if msgpcode.IsBin(c) {
+		b, err := d.DecodeBytes()
+		if err != nil {
+			return err
+		}
+		*u, err = UUIDFromDotNet(b)
 		return err
 	}
 	if !msgpcode.IsString(c) {

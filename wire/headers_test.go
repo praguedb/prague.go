@@ -100,6 +100,16 @@ func TestAUUIDHeaderIsDotNetsByteOrder(t *testing.T) {
 	if err := msgpack.Unmarshal(mp, &v); err != nil || v != u {
 		t.Fatalf("value form: %s %v", v, err)
 	}
+	// A `uuid [bin]` member: bin 16, .NET's order, as NativeGuidFormatter writes.
+	mp, _ = msgpack.Marshal(dotNetGuid)
+	var w wire.UUID
+	if err := msgpack.Unmarshal(mp, &w); err != nil || w != u {
+		t.Fatalf("bin form: %s %v", w, err)
+	}
+	mp, _ = msgpack.Marshal(dotNetGuid[:15])
+	if err := msgpack.Unmarshal(mp, &w); err == nil {
+		t.Fatal("a 15-byte bin read as a uuid")
+	}
 }
 
 func TestUnsignedHeaderValues(t *testing.T) {
